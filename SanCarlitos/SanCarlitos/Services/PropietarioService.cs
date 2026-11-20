@@ -1,10 +1,11 @@
-﻿using AutoMapper;
-
+﻿
+using AutoMapper;
 using SanCarlitos.Dtos.Paginacion;
 using SanCarlitos.Dtos.Propietario;
 using SanCarlitos.Models;
 using SanCarlitos.Services.Interfaces;
 using SanCarlitos.UnitOfWork.Interfaces;
+using System.Linq.Expressions;
 
 namespace SanCarlitos.Services
 {
@@ -13,12 +14,12 @@ namespace SanCarlitos.Services
         private readonly IMapper _mapper;
         private readonly IUnitOfWork _unitOfWork;
 
-        public PropietarioService(IMapper mapper,
-                            IUnitOfWork unitOfWork)
+        public PropietarioService(
+            IMapper mapper,
+            IUnitOfWork unitOfWork)
         {
             _mapper = mapper;
             _unitOfWork = unitOfWork;
-
         }
 
         public async Task<List<PropietarioDto>> ObtenerTodosAsync()
@@ -29,8 +30,8 @@ namespace SanCarlitos.Services
             return _mapper.Map<List<PropietarioDto>>(
                 propietarios);
         }
-        public async Task<PropietarioDto?>
-            ObtenerPorIdAsync(int id)
+
+        public async Task<PropietarioDto?> ObtenerPorIdAsync(int id)
         {
             var propietario = await _unitOfWork
                 .Propietarios.ObtenerPorIdAsync(id);
@@ -99,16 +100,74 @@ namespace SanCarlitos.Services
 
             return true;
         }
+
+        // FILTROS DE BUSQUEDA
+        private static Expression<Func<Propietario, bool>>
+            CrearFiltro(PropietarioQueryDto query)
+        {
+            string? nombre = string.IsNullOrWhiteSpace(query.Nombre)
+                ? null : query.Nombre.Trim();
+
+            string? apellido = string.IsNullOrWhiteSpace(query.Apellido)
+                ? null : query.Apellido.Trim();
+
+            string? celular = string.IsNullOrWhiteSpace(query.Celular)
+                ? null : query.Celular.Trim();
+
+            return p =>
+                (nombre == null ||
+                    p.Nombre.Contains(nombre)) &&
+
+                (apellido == null ||
+                    p.Apellido.Contains(apellido)) &&
+
+                (celular == null ||
+                    (p.Celular != null &&
+                     p.Celular.Contains(celular)));
+        }
+
+        // ORDENAMIENTO
+        private static Func<IQueryable<Propietario>,
+            IOrderedQueryable<Propietario>>
+            CrearOrdenamiento(PropietarioQueryDto query)
+        {
+            return query.OrdenarPor.ToLowerInvariant() switch
+            {
+                "nombre" => query.Descendente
+                    ? q => q.OrderByDescending(p => p.Nombre)
+                            .ThenBy(p => p.Id)
+                    : q => q.OrderBy(p => p.Nombre)
+                            .ThenBy(p => p.Id),
+
+                "apellido" => query.Descendente
+                    ? q => q.OrderByDescending(p => p.Apellido)
+                            .ThenBy(p => p.Id)
+                    : q => q.OrderBy(p => p.Apellido)
+                            .ThenBy(p => p.Id),
+
+                "id" => query.Descendente
+                    ? q => q.OrderByDescending(p => p.Id)
+                    : q => q.OrderBy(p => p.Id),
+
+                _ => throw new ArgumentException(
+                    "OrdenarPor solo admite Id, Nombre o Apellido.")
+            };
+        }
+
+        // PAGINACION
         public async Task<PagedResultDto<PropietarioDto>>
-    ObtenerPaginadoAsync(PaginacionQueryDto query)
+            ObtenerPaginadoAsync(PropietarioQueryDto query)
         {
             var (items, totalCount) =
                 await _unitOfWork.Propietarios.ObtenerPaginadoAsync(
                     query.PageNumber,
-                    query.PageSize
+                    query.PageSize,
+                    filtro: CrearFiltro(query),
+                    ordenar: CrearOrdenamiento(query)
                 );
 
-            var itemsDto = _mapper.Map<List<PropietarioDto>>(items);
+            var itemsDto =
+                _mapper.Map<List<PropietarioDto>>(items);
 
             return new PagedResultDto<PropietarioDto>
             {
@@ -120,6 +179,5 @@ namespace SanCarlitos.Services
                     totalCount / (double)query.PageSize)
             };
         }
-
     }
 }

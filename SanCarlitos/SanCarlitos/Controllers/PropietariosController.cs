@@ -1,8 +1,6 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿
 using Microsoft.AspNetCore.Mvc;
-using SanCarlitos.Dtos.Paginacion;
 using SanCarlitos.Dtos.Propietario;
-using SanCarlitos.Services;
 using SanCarlitos.Services.Interfaces;
 
 namespace SanCarlitos.Controllers
@@ -83,15 +81,16 @@ namespace SanCarlitos.Controllers
                 return Conflict(ex.Message);
             }
         }
+
+        // PAGINACION Y FILTROS
         [HttpGet("paginado")]
         public async Task<IActionResult> ObtenerPaginado(
-    [FromQuery] PaginacionQueryDto query)
+            [FromQuery] PropietarioQueryDto query)
         {
             var resultado =
                 await _service.ObtenerPaginadoAsync(query);
 
             return Ok(resultado);
         }
-
     }
 }

@@ -2,7 +2,6 @@
 using SanCarlitos.Dtos.Agenda;
 using SanCarlitos.Dtos.Paginacion;
 using SanCarlitos.Dtos.Reportes;
-using SanCarlitos.Repositories.Interfaces;
 using SanCarlitos.Services.Interfaces;
 using SanCarlitos.UnitOfWork.Interfaces;
 
@@ -23,6 +22,10 @@ namespace SanCarlitos.Services
                 DateTime inicio,
                 DateTime fin)
         {
+            if (inicio > fin)
+                throw new ArgumentException(
+                    "La fecha de inicio no puede ser mayor que la fecha final.");
+
             var ingresos = await _unitOfWork.Reportes
                 .ObtenerIngresosVeterinariosAsync(inicio, fin);
 
@@ -74,12 +77,29 @@ namespace SanCarlitos.Services
                 Veterinarios = veterinarios
             };
         }
+
+        // Reporte de ingresos por veterinario con paginación
         public async Task<PagedResultDto<IngresoVeterinarioDto>>
-    ObtenerIngresosVeterinariosPaginadoAsync(
-        DateTime inicio,
-        DateTime fin,
-        PaginacionQueryDto query)
+            ObtenerIngresosVeterinariosPaginadoAsync(
+                DateTime inicio,
+                DateTime fin,
+                ReporteQueryDto query)
         {
+            if (query == null)
+                throw new ArgumentNullException(nameof(query));
+
+            if (inicio > fin)
+                throw new ArgumentException(
+                    "La fecha de inicio no puede ser mayor que la fecha final.");
+
+            if (query.PageNumber < 1)
+                throw new ArgumentException(
+                    "El número de página debe ser mayor que cero.");
+
+            if (query.PageSize < 1)
+                throw new ArgumentException(
+                    "El tamaño de página debe ser mayor que cero.");
+
             var (items, totalCount) = await _unitOfWork.Reportes
                 .ObtenerIngresosVeterinariosPaginadoAsync(
                     inicio,

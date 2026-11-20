@@ -1,14 +1,11 @@
-﻿using AutoMapper;
+﻿
+using AutoMapper;
+using Microsoft.EntityFrameworkCore;
 using SanCarlitos.Dtos.Mascota;
-
 using SanCarlitos.Dtos.Paginacion;
+using SanCarlitos.Models;
 using SanCarlitos.Services.Interfaces;
 using SanCarlitos.UnitOfWork.Interfaces;
-using Microsoft.EntityFrameworkCore;
-using SanCarlitos.Dtos.Paginacion;
-using SanCarlitos.Dtos.Mascota;
-using SanCarlitos.Models;
-
 
 namespace SanCarlitos.Services
 {
@@ -17,49 +14,46 @@ namespace SanCarlitos.Services
         private readonly IUnitOfWork _unitOfWork;
         private readonly IMapper _mapper;
 
-        public MascotaService(IUnitOfWork unitOfWork,
+        public MascotaService(
+            IUnitOfWork unitOfWork,
             IMapper mapper)
         {
             _unitOfWork = unitOfWork;
             _mapper = mapper;
         }
 
-        public async Task<List<MascotaDto>>ObtenerTodosAsync()
+        public async Task<List<MascotaDto>> ObtenerTodosAsync()
         {
-            var mascotas = await 
-                _unitOfWork.Mascotas.ObtenerTodosConPropietarioAsync();
+            var mascotas = await _unitOfWork.Mascotas
+                .ObtenerTodosConPropietarioAsync();
 
-            return _mapper.Map<List<MascotaDto>>(
-                mascotas);
+            return _mapper.Map<List<MascotaDto>>(mascotas);
         }
 
-        public async Task<MascotaDto?>ObtenerPorIdAsync(int id)
+        public async Task<MascotaDto?> ObtenerPorIdAsync(int id)
         {
-            var mascota = await _unitOfWork
-                .Mascotas.ObtenerConPropietarioAsync(id);
+            var mascota = await _unitOfWork.Mascotas
+                .ObtenerConPropietarioAsync(id);
 
-            if (mascota == null)
+            if (mascota == null || mascota.Eliminado)
                 return null;
 
-            return _mapper.Map<MascotaDto>(
-                mascota);
+            return _mapper.Map<MascotaDto>(mascota);
         }
 
-        public async Task<List<MascotaDto>> ObtenerPorPropietarioAsync(int propietarioId)
+        public async Task<List<MascotaDto>> ObtenerPorPropietarioAsync(
+            int propietarioId)
         {
-            var mascotas = await _unitOfWork
-                .Mascotas.ObtenerPorPropietarioAsync(
-                    propietarioId);
+            var mascotas = await _unitOfWork.Mascotas
+                .ObtenerPorPropietarioAsync(propietarioId);
 
-            return _mapper.Map<List<MascotaDto>>(
-                mascotas);
+            return _mapper.Map<List<MascotaDto>>(mascotas);
         }
 
         public async Task<MascotaDto> CrearAsync(CrearMascotaDto dto)
         {
-            var existePropietario = await _unitOfWork
-                .Propietarios.ExisteAsync(
-                    dto.PropietarioId);
+            var existePropietario = await _unitOfWork.Propietarios
+                .ExisteAsync(dto.PropietarioId);
 
             if (!existePropietario)
             {
@@ -67,35 +61,29 @@ namespace SanCarlitos.Services
                     "El propietario indicado no existe.");
             }
 
-            var mascota =
-                _mapper.Map<Mascota>(dto);
+            var mascota = _mapper.Map<Mascota>(dto);
 
-            await _unitOfWork.Mascotas
-                .AgregarAsync(mascota);
-
+            await _unitOfWork.Mascotas.AgregarAsync(mascota);
             await _unitOfWork.GuardarCambiosAsync();
 
-            var mascotaCreada = await _unitOfWork
-                .Mascotas.ObtenerConPropietarioAsync(
-                    mascota.Id);
+            var mascotaCreada = await _unitOfWork.Mascotas
+                .ObtenerConPropietarioAsync(mascota.Id);
 
-            return _mapper.Map<MascotaDto>(
-                mascotaCreada!);
+            return _mapper.Map<MascotaDto>(mascotaCreada!);
         }
 
         public async Task<bool> ActualizarAsync(
             int id,
             ActualizarMascotaDto dto)
         {
-            var mascota = await _unitOfWork
-                .Mascotas.ObtenerPorIdAsync(id);
+            var mascota = await _unitOfWork.Mascotas
+                .ObtenerPorIdAsync(id);
 
-            if (mascota == null)
+            if (mascota == null || mascota.Eliminado)
                 return false;
 
-            var existePropietario = await _unitOfWork
-                .Propietarios.ExisteAsync(
-                    dto.PropietarioId);
+            var existePropietario = await _unitOfWork.Propietarios
+                .ExisteAsync(dto.PropietarioId);
 
             if (!existePropietario)
             {
@@ -110,50 +98,46 @@ namespace SanCarlitos.Services
             return true;
         }
 
+        // ELIMINACIÓN LÓGICA
         public async Task<bool> EliminarAsync(int id)
         {
-            var mascota = await _unitOfWork
-                .Mascotas.ObtenerPorIdAsync(id);
+            var mascota = await _unitOfWork.Mascotas
+                .ObtenerPorIdAsync(id);
 
-            if (mascota == null)
+            if (mascota == null || mascota.Eliminado)
                 return false;
 
-            var tieneConsultas = await _unitOfWork
-                .Mascotas.TieneConsultasActivasAsync(id);
-
-            if (tieneConsultas)
-            {
-                throw new InvalidOperationException(
-                    "No se puede eliminar la mascota " +
-                    "porque tiene consultas activas.");
-            }
-
-            _unitOfWork.Mascotas.Eliminar(mascota);
+            mascota.Eliminado = true;
 
             await _unitOfWork.GuardarCambiosAsync();
 
             return true;
         }
+
         private static System.Linq.Expressions.Expression<Func<Mascota, bool>>
-    CrearFiltro(MascotaQueryDto query)
+            CrearFiltro(MascotaQueryDto query)
         {
             string? nombre = string.IsNullOrWhiteSpace(query.Nombre)
-                ? null : query.Nombre.Trim();
+                ? null
+                : query.Nombre.Trim();
 
             string? especie = string.IsNullOrWhiteSpace(query.Especie)
-                ? null : query.Especie.Trim();
+                ? null
+                : query.Especie.Trim();
 
             int? propietarioId = query.PropietarioId;
 
             return m =>
+                !m.Eliminado &&
                 (nombre == null || m.Nombre.Contains(nombre)) &&
                 (especie == null || m.Especie == especie) &&
                 (!propietarioId.HasValue ||
                     m.PropietarioId == propietarioId.Value);
         }
 
-        private static Func<IQueryable<Mascota>, IOrderedQueryable<Mascota>>
-    CrearOrdenamiento(MascotaQueryDto query)
+        private static Func<IQueryable<Mascota>,
+            IOrderedQueryable<Mascota>>
+            CrearOrdenamiento(MascotaQueryDto query)
         {
             return query.OrdenarPor.ToLowerInvariant() switch
             {
@@ -174,7 +158,8 @@ namespace SanCarlitos.Services
             };
         }
 
-        public async Task<PagedResultDto<MascotaDto>> ObtenerPaginadoAsync(MascotaQueryDto query)
+        public async Task<PagedResultDto<MascotaDto>> ObtenerPaginadoAsync(
+            MascotaQueryDto query)
         {
             var (items, totalCount) =
                 await _unitOfWork.Mascotas.ObtenerPaginadoAsync(
@@ -197,8 +182,5 @@ namespace SanCarlitos.Services
                     totalCount / (double)query.PageSize)
             };
         }
-
     }
 }
-
-

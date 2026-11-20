@@ -1,7 +1,7 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SanCarlitos.Dtos.Usuario;
-using SanCarlitos.Dtos.Paginacion;
 using SanCarlitos.Services.Interfaces;
 
 namespace SanCarlitos.Controllers
@@ -22,14 +22,13 @@ namespace SanCarlitos.Controllers
         public async Task<ActionResult<IEnumerable<UsuarioDto>>> ObtenerTodos()
         {
             var usuarios = await _usuarioService.ObtenerTodosAsync();
-
             return Ok(usuarios);
         }
 
         // GET: api/usuarios/paginado
         [HttpGet("paginado")]
         public async Task<IActionResult> ObtenerPaginado(
-            [FromQuery] PaginacionQueryDto query)
+            [FromQuery] UsuarioQueryDto query)
         {
             try
             {
@@ -38,7 +37,7 @@ namespace SanCarlitos.Controllers
 
                 return Ok(resultado);
             }
-            catch (ArgumentOutOfRangeException ex)
+            catch (ArgumentException ex)
             {
                 return BadRequest(new
                 {
@@ -61,7 +60,10 @@ namespace SanCarlitos.Controllers
             var usuario = await _usuarioService.ObtenerPorIdAsync(id);
 
             if (usuario == null)
-                return NotFound(new { mensaje = "Usuario no encontrado." });
+                return NotFound(new
+                {
+                    mensaje = "Usuario no encontrado."
+                });
 
             return Ok(usuario);
         }
@@ -104,7 +106,10 @@ namespace SanCarlitos.Controllers
                 var usuario = await _usuarioService.ActualizarAsync(id, dto);
 
                 if (usuario == null)
-                    return NotFound(new { mensaje = "Usuario no encontrado." });
+                    return NotFound(new
+                    {
+                        mensaje = "Usuario no encontrado."
+                    });
 
                 return Ok(usuario);
             }
@@ -134,7 +139,10 @@ namespace SanCarlitos.Controllers
                 bool eliminado = await _usuarioService.EliminarAsync(id);
 
                 if (!eliminado)
-                    return NotFound(new { mensaje = "Usuario no encontrado." });
+                    return NotFound(new
+                    {
+                        mensaje = "Usuario no encontrado."
+                    });
 
                 return NoContent();
             }
@@ -157,7 +165,10 @@ namespace SanCarlitos.Controllers
                     dto);
 
                 if (!cambiado)
-                    return NotFound(new { mensaje = "Usuario no encontrado." });
+                    return NotFound(new
+                    {
+                        mensaje = "Usuario no encontrado."
+                    });
 
                 return NoContent();
             }

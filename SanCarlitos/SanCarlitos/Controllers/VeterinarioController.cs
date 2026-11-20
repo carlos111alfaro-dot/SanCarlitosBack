@@ -1,5 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using SanCarlitos.Dtos.Paginacion;
+﻿
+using Microsoft.AspNetCore.Mvc;
 using SanCarlitos.Dtos.Veterinario;
 using SanCarlitos.Services.Interfaces;
 
@@ -21,6 +21,7 @@ namespace SanCarlitos.Controllers
         public async Task<ActionResult<List<VeterinarioDto>>> ObtenerTodos()
         {
             var veterinarios = await _service.ObtenerTodosAsync();
+
             return Ok(veterinarios);
         }
 
@@ -77,17 +78,20 @@ namespace SanCarlitos.Controllers
                 return Conflict(new { mensaje = ex.Message });
             }
         }
+
+        // PAGINACION Y FILTROS
         [HttpGet("paginado")]
         public async Task<IActionResult> ObtenerPaginado(
-    [FromQuery] PaginacionQueryDto query)
+            [FromQuery] VeterinarioQueryDto query)
         {
             try
             {
-                var resultado = await _service.ObtenerPaginadoAsync(query);
+                var resultado =
+                    await _service.ObtenerPaginadoAsync(query);
 
                 return Ok(resultado);
             }
-            catch (ArgumentOutOfRangeException ex)
+            catch (ArgumentException ex)
             {
                 return BadRequest(new { mensaje = ex.Message });
             }

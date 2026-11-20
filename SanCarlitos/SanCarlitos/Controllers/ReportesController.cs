@@ -1,5 +1,6 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using SanCarlitos.Dtos.Paginacion;
+﻿
+using Microsoft.AspNetCore.Mvc;
+using SanCarlitos.Dtos.Reportes;
 using SanCarlitos.Services.Interfaces;
 
 namespace SanCarlitos.Controllers
@@ -15,6 +16,7 @@ namespace SanCarlitos.Controllers
             _service = service;
         }
 
+        // RF-04: Reporte de ingresos por veterinario
         [HttpGet("ingresos-veterinarios")]
         public async Task<IActionResult> ObtenerIngresosVeterinarios(
             [FromQuery] DateTime inicio,
@@ -43,6 +45,10 @@ namespace SanCarlitos.Controllers
 
                 return Ok(resultado);
             }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { mensaje = ex.Message });
+            }
             catch (Exception)
             {
                 return StatusCode(500, new
@@ -51,12 +57,13 @@ namespace SanCarlitos.Controllers
                 });
             }
         }
+
         // RF-04: Reporte de ingresos por veterinario paginado
         [HttpGet("ingresos-veterinarios/paginado")]
         public async Task<IActionResult> ObtenerIngresosVeterinariosPaginado(
             [FromQuery] DateTime inicio,
             [FromQuery] DateTime fin,
-            [FromQuery] PaginacionQueryDto query)
+            [FromQuery] ReporteQueryDto query)
         {
             try
             {
@@ -84,7 +91,7 @@ namespace SanCarlitos.Controllers
 
                 return Ok(resultado);
             }
-            catch (ArgumentOutOfRangeException ex)
+            catch (ArgumentException ex)
             {
                 return BadRequest(new
                 {
@@ -114,12 +121,10 @@ namespace SanCarlitos.Controllers
             }
             catch (Exception)
             {
-                return StatusCode(
-                    500,
-                    new
-                    {
-                        mensaje = "Error al obtener la agenda diaria."
-                    });
+                return StatusCode(500, new
+                {
+                    mensaje = "Error al obtener la agenda diaria."
+                });
             }
         }
     }

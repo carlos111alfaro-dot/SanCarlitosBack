@@ -1,5 +1,7 @@
-﻿using SanCarlitos.Dtos;
+﻿
+using SanCarlitos.Dtos;
 using SanCarlitos.Dtos.Paginacion;
+using SanCarlitos.Dtos.Tratamiento;
 
 namespace SanCarlitos.Services.Interfaces
 {
@@ -19,7 +21,8 @@ namespace SanCarlitos.Services.Interfaces
             ActualizarTratamientoDto dto);
 
         Task<(bool Exito, string Mensaje)> EliminarAsync(int id);
+
         Task<PagedResultDto<TratamientoDto>> ObtenerPaginadoAsync(
-    PaginacionQueryDto query);
+            TratamientoQueryDto query);
     }
 }

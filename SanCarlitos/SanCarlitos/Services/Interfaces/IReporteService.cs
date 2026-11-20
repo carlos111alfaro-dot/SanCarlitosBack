@@ -16,10 +16,12 @@ namespace SanCarlitos.Services.Interfaces
         // RF-12: Agenda diaria de atenciones
         Task<AgendaDiariaDto>
             ObtenerAgendaDiariaAsync(DateTime? fecha);
+
+        // Reporte de ingresos por veterinario con paginación
         Task<PagedResultDto<IngresoVeterinarioDto>>
-    ObtenerIngresosVeterinariosPaginadoAsync(
-        DateTime inicio,
-        DateTime fin,
-        PaginacionQueryDto query);
+            ObtenerIngresosVeterinariosPaginadoAsync(
+                DateTime inicio,
+                DateTime fin,
+                ReporteQueryDto query);
     }
 }
