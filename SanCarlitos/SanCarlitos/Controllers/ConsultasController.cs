@@ -345,8 +345,8 @@ namespace SanCarlitos.Controllers
             }
         }
 
-        // DELETE: api/consultas/5
-        [Authorize(Roles = "Administrador")]
+        //// DELETE: api/consultas/5
+        //[Authorize(Roles = "Administrador")]
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> Eliminar(int id)
         {

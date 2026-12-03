@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿
+using System.ComponentModel.DataAnnotations;
 
 namespace SanCarlitos.Dtos
 {
@@ -19,6 +20,11 @@ namespace SanCarlitos.Dtos
         [StringLength(250, MinimumLength = 3,
             ErrorMessage = "El motivo debe tener entre 3 y 250 caracteres.")]
         public string Motivo { get; set; } = string.Empty;
+
+        // DIAGNÓSTICO: campo opcional
+        [StringLength(1000,
+            ErrorMessage = "El diagnóstico no puede superar los 1000 caracteres.")]
+        public string? Diagnostico { get; set; }
 
         [Range(0, 1000000,
             ErrorMessage = "El costo de la consulta no puede ser negativo.")]

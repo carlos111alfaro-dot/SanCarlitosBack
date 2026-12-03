@@ -1,5 +1,4 @@
-﻿
-using AutoMapper;
+﻿using AutoMapper;
 using SanCarlitos.Dtos.Paginacion;
 using SanCarlitos.Dtos.Propietario;
 using SanCarlitos.Models;
@@ -101,29 +100,61 @@ namespace SanCarlitos.Services
             return true;
         }
 
-        // FILTROS DE BUSQUEDA
+        // FILTROS DE BÚSQUEDA GENERAL
         private static Expression<Func<Propietario, bool>>
             CrearFiltro(PropietarioQueryDto query)
         {
             string? nombre = string.IsNullOrWhiteSpace(query.Nombre)
-                ? null : query.Nombre.Trim();
+                ? null
+                : query.Nombre.Trim().ToLower();
 
             string? apellido = string.IsNullOrWhiteSpace(query.Apellido)
-                ? null : query.Apellido.Trim();
+                ? null
+                : query.Apellido.Trim().ToLower();
 
             string? celular = string.IsNullOrWhiteSpace(query.Celular)
-                ? null : query.Celular.Trim();
+                ? null
+                : query.Celular.Trim().ToLower();
 
+            // BÚSQUEDA GENERAL:
+            // Busca por nombre, apellido o celular.
+            // Angular debe enviar el mismo texto en los tres campos.
+            bool busquedaGeneral =
+                nombre != null &&
+                apellido != null;
+
+            if (busquedaGeneral)
+            {
+                if (celular != null)
+                {
+                    return p =>
+                        p.Nombre.ToLower().Contains(nombre!) ||
+                        p.Apellido.ToLower().Contains(apellido!) ||
+                        (
+                            p.Celular != null &&
+                            p.Celular.ToLower().Contains(celular)
+                        );
+                }
+
+                return p =>
+                    p.Nombre.ToLower().Contains(nombre!) ||
+                    p.Apellido.ToLower().Contains(apellido!);
+            }
+
+            // FILTROS INDEPENDIENTES:
+            // Permite filtrar por uno o varios campos específicos.
             return p =>
                 (nombre == null ||
-                    p.Nombre.Contains(nombre)) &&
+                    p.Nombre.ToLower().Contains(nombre)) &&
 
                 (apellido == null ||
-                    p.Apellido.Contains(apellido)) &&
+                    p.Apellido.ToLower().Contains(apellido)) &&
 
                 (celular == null ||
-                    (p.Celular != null &&
-                     p.Celular.Contains(celular)));
+                    (
+                        p.Celular != null &&
+                        p.Celular.ToLower().Contains(celular)
+                    ));
         }
 
         // ORDENAMIENTO
@@ -154,7 +185,7 @@ namespace SanCarlitos.Services
             };
         }
 
-        // PAGINACION
+        // PAGINACIÓN
         public async Task<PagedResultDto<PropietarioDto>>
             ObtenerPaginadoAsync(PropietarioQueryDto query)
         {

@@ -1,4 +1,5 @@
 ﻿
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SanCarlitos.Data;
@@ -10,6 +11,7 @@ namespace SanCarlitos.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize]
     public class MascotasController : ControllerBase
     {
         private readonly IMascotaService _service;

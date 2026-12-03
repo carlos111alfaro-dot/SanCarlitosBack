@@ -247,7 +247,7 @@ namespace SanCarlitos.Services
                 : (false, "No se pudo actualizar la consulta.");
         }
 
-        // ELIMINACION LOGICA
+        // ELIMINACIÓN LÓGICA
         public async Task<(bool Exito, string Mensaje)> EliminarAsync(
             int id)
         {
@@ -270,7 +270,7 @@ namespace SanCarlitos.Services
         }
 
         // RF-03: CREAR CONSULTA CON VARIOS TRATAMIENTOS
-        // UTILIZANDO UNA SOLA TRANSACCION
+        // UTILIZANDO UNA SOLA TRANSACCIÓN
         public async Task<(
             bool Exito,
             string Mensaje,
@@ -303,6 +303,17 @@ namespace SanCarlitos.Services
                 return (
                     false,
                     "El costo de la consulta no es válido.",
+                    null,
+                    null);
+            }
+
+            // Validar el diagnóstico cuando se proporciona.
+            if (dto.Diagnostico != null &&
+                dto.Diagnostico.Trim().Length > 1000)
+            {
+                return (
+                    false,
+                    "El diagnóstico no puede superar los 1000 caracteres.",
                     null,
                     null);
             }
@@ -373,6 +384,12 @@ namespace SanCarlitos.Services
                     VeterinarioId = dto.VeterinarioId,
                     FechaConsulta = dto.FechaConsulta,
                     Motivo = dto.Motivo.Trim(),
+
+                    // NUEVO: guardar el diagnóstico.
+                    Diagnostico = string.IsNullOrWhiteSpace(dto.Diagnostico)
+                        ? null
+                        : dto.Diagnostico.Trim(),
+
                     Costo = dto.Costo,
                     Eliminado = false
                 };
@@ -434,7 +451,7 @@ namespace SanCarlitos.Services
         }
 
         // ==========================================
-        // FILTROS DE BUSQUEDA
+        // FILTROS DE BÚSQUEDA
         // ==========================================
         private static Expression<Func<Consulta, bool>>
             CrearFiltro(ConsultaQueryDto query)
@@ -513,7 +530,7 @@ namespace SanCarlitos.Services
         }
 
         // ==========================================
-        // PAGINACION Y FILTROS
+        // PAGINACIÓN Y FILTROS
         // ==========================================
         public async Task<PagedResultDto<ConsultaDto>>
             ObtenerPaginadoAsync(ConsultaQueryDto query)

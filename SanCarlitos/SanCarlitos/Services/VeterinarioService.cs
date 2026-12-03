@@ -18,10 +18,44 @@ namespace SanCarlitos.Services
             IUnitOfWork unitOfWork,
             IMapper mapper)
         {
-            _mapper = mapper;
             _unitOfWork = unitOfWork;
+            _mapper = mapper;
         }
 
+        // OBTENER TODOS
+        public async Task<List<VeterinarioDto>> ObtenerTodosAsync()
+        {
+            var veterinarios = await _unitOfWork
+                .Veterinarios.ObtenerTodosAsync();
+
+            return _mapper.Map<List<VeterinarioDto>>(veterinarios);
+        }
+
+        // OBTENER POR ID
+        public async Task<VeterinarioDto?> ObtenerPorIdAsync(int id)
+        {
+            var veterinario = await _unitOfWork
+                .Veterinarios.ObtenerPorIdAsync(id);
+
+            if (veterinario == null)
+                return null;
+
+            return _mapper.Map<VeterinarioDto>(veterinario);
+        }
+
+        // CREAR
+        public async Task<VeterinarioDto> CrearAsync(
+            CrearVeterinarioDto dto)
+        {
+            var veterinario = _mapper.Map<Veterinario>(dto);
+
+            await _unitOfWork.Veterinarios.AgregarAsync(veterinario);
+            await _unitOfWork.GuardarCambiosAsync();
+
+            return _mapper.Map<VeterinarioDto>(veterinario);
+        }
+
+        // ACTUALIZAR
         public async Task<bool> ActualizarAsync(
             int id,
             ActualizarVeterinarioDto dto)
@@ -39,21 +73,7 @@ namespace SanCarlitos.Services
             return true;
         }
 
-        public async Task<VeterinarioDto> CrearAsync(
-            CrearVeterinarioDto dto)
-        {
-            var veterinario =
-                _mapper.Map<Veterinario>(dto);
-
-            await _unitOfWork.Veterinarios
-                .AgregarAsync(veterinario);
-
-            await _unitOfWork.GuardarCambiosAsync();
-
-            return _mapper.Map<VeterinarioDto>(
-                veterinario);
-        }
-
+        // ELIMINAR
         public async Task<bool> EliminarAsync(int id)
         {
             var veterinario = await _unitOfWork
@@ -69,57 +89,60 @@ namespace SanCarlitos.Services
             return true;
         }
 
-        public async Task<VeterinarioDto?> ObtenerPorIdAsync(int id)
-        {
-            var veterinario = await _unitOfWork
-                .Veterinarios.ObtenerPorIdAsync(id);
-
-            if (veterinario == null)
-                return null;
-
-            return _mapper.Map<VeterinarioDto>(
-                veterinario);
-        }
-
-        public async Task<List<VeterinarioDto>> ObtenerTodosAsync()
-        {
-            var veterinarios = await _unitOfWork
-                .Veterinarios.ObtenerTodosAsync();
-
-            return _mapper.Map<List<VeterinarioDto>>(
-                veterinarios);
-        }
-
-        // FILTROS DE BUSQUEDA
+        // FILTROS DE BÚSQUEDA GENERAL
         private static Expression<Func<Veterinario, bool>>
             CrearFiltro(VeterinarioQueryDto query)
         {
             string? nombre = string.IsNullOrWhiteSpace(query.Nombre)
-                ? null : query.Nombre.Trim();
+                ? null
+                : query.Nombre.Trim();
 
             string? apellido = string.IsNullOrWhiteSpace(query.Apellido)
-                ? null : query.Apellido.Trim();
+                ? null
+                : query.Apellido.Trim();
 
             string? especialidad =
                 string.IsNullOrWhiteSpace(query.Especialidad)
-                ? null : query.Especialidad.Trim();
+                ? null
+                : query.Especialidad.Trim();
 
             string? matricula =
                 string.IsNullOrWhiteSpace(query.MatriculaProfesional)
-                ? null : query.MatriculaProfesional.Trim();
+                ? null
+                : query.MatriculaProfesional.Trim();
 
             return v =>
-                (nombre == null ||
-                    v.Nombre.Contains(nombre)) &&
-
-                (apellido == null ||
-                    v.Apellido.Contains(apellido)) &&
-
-                (especialidad == null ||
-                    v.Especialidad.Contains(especialidad)) &&
-
-                (matricula == null ||
-                    v.MatriculaProfesional.Contains(matricula));
+                (
+                    nombre == null ||
+                    v.Nombre.Contains(nombre) ||
+                    v.Apellido.Contains(nombre) ||
+                    v.Especialidad.Contains(nombre) ||
+                    v.MatriculaProfesional.Contains(nombre)
+                )
+                &&
+                (
+                    apellido == null ||
+                    v.Nombre.Contains(apellido) ||
+                    v.Apellido.Contains(apellido) ||
+                    v.Especialidad.Contains(apellido) ||
+                    v.MatriculaProfesional.Contains(apellido)
+                )
+                &&
+                (
+                    especialidad == null ||
+                    v.Nombre.Contains(especialidad) ||
+                    v.Apellido.Contains(especialidad) ||
+                    v.Especialidad.Contains(especialidad) ||
+                    v.MatriculaProfesional.Contains(especialidad)
+                )
+                &&
+                (
+                    matricula == null ||
+                    v.Nombre.Contains(matricula) ||
+                    v.Apellido.Contains(matricula) ||
+                    v.Especialidad.Contains(matricula) ||
+                    v.MatriculaProfesional.Contains(matricula)
+                );
         }
 
         // ORDENAMIENTO
@@ -150,7 +173,7 @@ namespace SanCarlitos.Services
             };
         }
 
-        // PAGINACION
+        // PAGINACIÓN
         public async Task<PagedResultDto<VeterinarioDto>>
             ObtenerPaginadoAsync(VeterinarioQueryDto query)
         {

@@ -22,6 +22,7 @@ namespace SanCarlitos.Services
             _mapper = mapper;
         }
 
+        // OBTENER TODAS LAS MASCOTAS
         public async Task<List<MascotaDto>> ObtenerTodosAsync()
         {
             var mascotas = await _unitOfWork.Mascotas
@@ -30,6 +31,7 @@ namespace SanCarlitos.Services
             return _mapper.Map<List<MascotaDto>>(mascotas);
         }
 
+        // OBTENER MASCOTA POR ID
         public async Task<MascotaDto?> ObtenerPorIdAsync(int id)
         {
             var mascota = await _unitOfWork.Mascotas
@@ -41,6 +43,7 @@ namespace SanCarlitos.Services
             return _mapper.Map<MascotaDto>(mascota);
         }
 
+        // OBTENER MASCOTAS POR PROPIETARIO
         public async Task<List<MascotaDto>> ObtenerPorPropietarioAsync(
             int propietarioId)
         {
@@ -50,6 +53,7 @@ namespace SanCarlitos.Services
             return _mapper.Map<List<MascotaDto>>(mascotas);
         }
 
+        // REGISTRAR MASCOTA
         public async Task<MascotaDto> CrearAsync(CrearMascotaDto dto)
         {
             var existePropietario = await _unitOfWork.Propietarios
@@ -72,6 +76,7 @@ namespace SanCarlitos.Services
             return _mapper.Map<MascotaDto>(mascotaCreada!);
         }
 
+        // ACTUALIZAR MASCOTA
         public async Task<bool> ActualizarAsync(
             int id,
             ActualizarMascotaDto dto)
@@ -114,6 +119,7 @@ namespace SanCarlitos.Services
             return true;
         }
 
+        // FILTROS Y BÚSQUEDA GENERAL
         private static System.Linq.Expressions.Expression<Func<Mascota, bool>>
             CrearFiltro(MascotaQueryDto query)
         {
@@ -127,14 +133,59 @@ namespace SanCarlitos.Services
 
             int? propietarioId = query.PropietarioId;
 
+            // BÚSQUEDA GENERAL:
+            // Nombre de mascota O especie O nombre/apellido
+            // del propietario O ID del propietario.
+            //
+            // Si Angular envía el mismo texto en Nombre y Especie,
+            // se buscan coincidencias en cualquiera de esos campos.
+            if (nombre != null && especie != null)
+            {
+                return m =>
+                    !m.Eliminado &&
+                    (
+                        m.Nombre.Contains(nombre) ||
+                        m.Especie.Contains(especie) ||
+                        (
+                            m.Propietario != null &&
+                            (
+                                m.Propietario.Nombre.Contains(nombre) ||
+                                m.Propietario.Apellido.Contains(nombre)
+                            )
+                        ) ||
+                        (
+                            propietarioId.HasValue &&
+                            m.PropietarioId == propietarioId.Value
+                        )
+                    );
+            }
+
+            // FILTROS INDEPENDIENTES CUANDO NO SE ENVÍAN
+            // AMBOS CAMPOS DE TEXTO.
             return m =>
                 !m.Eliminado &&
-                (nombre == null || m.Nombre.Contains(nombre)) &&
-                (especie == null || m.Especie == especie) &&
-                (!propietarioId.HasValue ||
-                    m.PropietarioId == propietarioId.Value);
+                (
+                    nombre == null ||
+                    m.Nombre.Contains(nombre) ||
+                    (
+                        m.Propietario != null &&
+                        (
+                            m.Propietario.Nombre.Contains(nombre) ||
+                            m.Propietario.Apellido.Contains(nombre)
+                        )
+                    )
+                ) &&
+                (
+                    especie == null ||
+                    m.Especie.Contains(especie)
+                ) &&
+                (
+                    !propietarioId.HasValue ||
+                    m.PropietarioId == propietarioId.Value
+                );
         }
 
+        // ORDENAMIENTO
         private static Func<IQueryable<Mascota>,
             IOrderedQueryable<Mascota>>
             CrearOrdenamiento(MascotaQueryDto query)
@@ -142,12 +193,16 @@ namespace SanCarlitos.Services
             return query.OrdenarPor.ToLowerInvariant() switch
             {
                 "nombre" => query.Descendente
-                    ? q => q.OrderByDescending(m => m.Nombre).ThenBy(m => m.Id)
-                    : q => q.OrderBy(m => m.Nombre).ThenBy(m => m.Id),
+                    ? q => q.OrderByDescending(m => m.Nombre)
+                            .ThenBy(m => m.Id)
+                    : q => q.OrderBy(m => m.Nombre)
+                            .ThenBy(m => m.Id),
 
                 "especie" => query.Descendente
-                    ? q => q.OrderByDescending(m => m.Especie).ThenBy(m => m.Id)
-                    : q => q.OrderBy(m => m.Especie).ThenBy(m => m.Id),
+                    ? q => q.OrderByDescending(m => m.Especie)
+                            .ThenBy(m => m.Id)
+                    : q => q.OrderBy(m => m.Especie)
+                            .ThenBy(m => m.Id),
 
                 "id" => query.Descendente
                     ? q => q.OrderByDescending(m => m.Id)
@@ -158,6 +213,7 @@ namespace SanCarlitos.Services
             };
         }
 
+        // LISTADO PAGINADO
         public async Task<PagedResultDto<MascotaDto>> ObtenerPaginadoAsync(
             MascotaQueryDto query)
         {
