@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿
+using System.ComponentModel.DataAnnotations;
 
 namespace SanCarlitos.Dtos.Usuario
 {
@@ -13,7 +14,8 @@ namespace SanCarlitos.Dtos.Usuario
         [StringLength(150)]
         public string Correo { get; set; } = string.Empty;
 
-        public bool Activo { get; set; }
-
+        [Required]
+        [StringLength(50)]
+        public string Rol { get; set; } = "Usuario";
     }
 }

@@ -1,16 +1,17 @@
-﻿
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SanCarlitos.Dtos;
 using SanCarlitos.Dtos.Consulta;
+using SanCarlitos.Dtos.Paginacion;
 using SanCarlitos.Services.Interfaces;
 
 namespace SanCarlitos.Controllers
 {
     [ApiController]
     [Route("api/consultas")]
-    [Authorize]
+
+    //[Authorize]
     public class ConsultasController : ControllerBase
     {
         private readonly IConsultaService _service;
@@ -345,8 +346,8 @@ namespace SanCarlitos.Controllers
             }
         }
 
-        //// DELETE: api/consultas/5
         //[Authorize(Roles = "Administrador")]
+        // DELETE: api/consultas/5
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> Eliminar(int id)
         {
@@ -382,23 +383,17 @@ namespace SanCarlitos.Controllers
                 });
             }
         }
-
-        // ==========================================
-        // PAGINACION CON FILTROS Y ORDENAMIENTO
         // GET: api/consultas/paginado
-        // ==========================================
         [HttpGet("paginado")]
         public async Task<IActionResult> ObtenerPaginado(
             [FromQuery] ConsultaQueryDto query)
         {
             try
             {
-                var resultado =
-                    await _service.ObtenerPaginadoAsync(query);
-
+                var resultado = await _service.ObtenerPaginadoAsync(query);
                 return Ok(resultado);
             }
-            catch (ArgumentException ex)
+            catch (ArgumentOutOfRangeException ex)
             {
                 return BadRequest(new
                 {

@@ -1,6 +1,8 @@
 ﻿
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SanCarlitos.Dtos;
+using SanCarlitos.Dtos.Paginacion;
 using SanCarlitos.Dtos.Tratamiento;
 using SanCarlitos.Services.Interfaces;
 
@@ -8,6 +10,8 @@ namespace SanCarlitos.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+
+    //[Authorize]
     public class TratamientosController : ControllerBase
     {
         private readonly ITratamientoService _service;
@@ -17,213 +21,92 @@ namespace SanCarlitos.Controllers
             _service = service;
         }
 
-        // GET: api/Tratamientos
         [HttpGet]
         public async Task<IActionResult> ObtenerTodas()
         {
-            try
-            {
-                var tratamientos = await _service.ObtenerTodasAsync();
-                return Ok(tratamientos);
-            }
-            catch (Exception)
-            {
-                return StatusCode(500, new
-                {
-                    mensaje = "Error al obtener los tratamientos."
-                });
-            }
+            var tratamientos = await _service.ObtenerTodasAsync();
+            return Ok(tratamientos);
         }
 
-        // GET: api/Tratamientos/5
         [HttpGet("{id:int}")]
         public async Task<IActionResult> ObtenerPorId(int id)
         {
-            try
-            {
-                var tratamiento = await _service.ObtenerPorIdAsync(id);
+            var tratamiento = await _service.ObtenerPorIdAsync(id);
 
-                if (tratamiento == null)
-                    return NotFound("Tratamiento no encontrado.");
+            if (tratamiento == null)
+                return NotFound("Tratamiento no encontrado.");
 
-                return Ok(tratamiento);
-            }
-            catch (Exception)
-            {
-                return StatusCode(500, new
-                {
-                    mensaje = "Error al obtener el tratamiento."
-                });
-            }
+            return Ok(tratamiento);
         }
 
-        // GET: api/Tratamientos/consulta/5
         [HttpGet("consulta/{consultaId:int}")]
         public async Task<IActionResult> ObtenerPorConsulta(int consultaId)
         {
-            try
-            {
-                var tratamientos =
-                    await _service.ObtenerPorConsultaAsync(consultaId);
+            var tratamientos =
+                await _service.ObtenerPorConsultaAsync(consultaId);
 
-                return Ok(tratamientos);
-            }
-            catch (Exception)
-            {
-                return StatusCode(500, new
-                {
-                    mensaje = "Error al obtener los tratamientos de la consulta."
-                });
-            }
+            return Ok(tratamientos);
         }
 
-        // POST: api/Tratamientos
+        //[Authorize(Roles = "Administrador")]
         [HttpPost]
-        public async Task<IActionResult> Crear(
-            [FromBody] CrearTratamientoDto dto)
+        public async Task<IActionResult> Crear(CrearTratamientoDto dto)
         {
-            try
-            {
-                var resultado = await _service.CrearAsync(dto);
+            var resultado = await _service.CrearAsync(dto);
 
-                if (!resultado.Exito)
-                {
-                    if (resultado.Mensaje.Contains("no existe"))
-                    {
-                        return NotFound(new
-                        {
-                            mensaje = resultado.Mensaje
-                        });
-                    }
+            if (!resultado.Exito)
+                return BadRequest(resultado.Mensaje);
 
-                    return BadRequest(new
-                    {
-                        mensaje = resultado.Mensaje
-                    });
-                }
-
-                return Ok(new
-                {
-                    mensaje = resultado.Mensaje
-                });
-            }
-            catch (Exception)
-            {
-                return StatusCode(500, new
-                {
-                    mensaje = "Error al crear el tratamiento."
-                });
-            }
+            return Ok(resultado.Mensaje);
         }
 
-        // PUT: api/Tratamientos/5
+        //[Authorize(Roles = "Administrador")]
         [HttpPut("{id:int}")]
         public async Task<IActionResult> Actualizar(
-            int id,
-            [FromBody] ActualizarTratamientoDto dto)
+            int id, ActualizarTratamientoDto dto)
         {
-            try
+            var resultado = await _service.ActualizarAsync(id, dto);
+
+            if (!resultado.Exito)
             {
-                var resultado = await _service.ActualizarAsync(id, dto);
+                if (resultado.Mensaje == "Tratamiento no encontrado.")
+                    return NotFound(resultado.Mensaje);
 
-                if (!resultado.Exito)
-                {
-                    if (resultado.Mensaje == "Tratamiento no encontrado.")
-                        return NotFound(new
-                        {
-                            mensaje = resultado.Mensaje
-                        });
-
-                    if (resultado.Mensaje.Contains("no existe"))
-                        return NotFound(new
-                        {
-                            mensaje = resultado.Mensaje
-                        });
-
-                    return BadRequest(new
-                    {
-                        mensaje = resultado.Mensaje
-                    });
-                }
-
-                return Ok(new
-                {
-                    mensaje = resultado.Mensaje
-                });
+                return BadRequest(resultado.Mensaje);
             }
-            catch (Exception)
-            {
-                return StatusCode(500, new
-                {
-                    mensaje = "Error al actualizar el tratamiento."
-                });
-            }
+
+            return Ok(resultado.Mensaje);
         }
 
-        // DELETE: api/Tratamientos/5
+        //[Authorize(Roles = "Administrador")]
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> Eliminar(int id)
         {
-            try
+            var resultado = await _service.EliminarAsync(id);
+
+            if (!resultado.Exito)
             {
-                var resultado = await _service.EliminarAsync(id);
+                if (resultado.Mensaje == "Tratamiento no encontrado.")
+                    return NotFound(resultado.Mensaje);
 
-                if (!resultado.Exito)
-                {
-                    if (resultado.Mensaje == "Tratamiento no encontrado.")
-                        return NotFound(new
-                        {
-                            mensaje = resultado.Mensaje
-                        });
-
-                    return BadRequest(new
-                    {
-                        mensaje = resultado.Mensaje
-                    });
-                }
-
-                return Ok(new
-                {
-                    mensaje = resultado.Mensaje
-                });
+                return BadRequest(resultado.Mensaje);
             }
-            catch (Exception)
-            {
-                return StatusCode(500, new
-                {
-                    mensaje = "Error al eliminar el tratamiento."
-                });
-            }
+
+            return Ok(resultado.Mensaje);
         }
-
-        // ==========================================
-        // PAGINACION CON FILTROS Y ORDENAMIENTO
-        // GET: api/Tratamientos/paginado
-        // ==========================================
         [HttpGet("paginado")]
         public async Task<IActionResult> ObtenerPaginado(
-            [FromQuery] TratamientoQueryDto query)
+    [FromQuery] TratamientoQueryDto query)
         {
             try
             {
-                var resultado =
-                    await _service.ObtenerPaginadoAsync(query);
+                var resultado = await _service.ObtenerPaginadoAsync(query);
 
                 return Ok(resultado);
             }
-            catch (ArgumentException ex)
+            catch (ArgumentOutOfRangeException ex)
             {
-                return BadRequest(new
-                {
-                    mensaje = ex.Message
-                });
-            }
-            catch (Exception)
-            {
-                return StatusCode(500, new
-                {
-                    mensaje = "Error al obtener los tratamientos paginados."
-                });
+                return BadRequest(new { mensaje = ex.Message });
             }
         }
     }

@@ -1,135 +1,75 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using SanCarlitos.Dtos.Paginacion;
 using SanCarlitos.Dtos.Propietario;
+using SanCarlitos.Services;
 using SanCarlitos.Services.Interfaces;
 
 namespace SanCarlitos.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    //[Authorize]
     public class PropietariosController : ControllerBase
     {
         private readonly IPropietarioService _service;
 
-        public PropietariosController(
-            IPropietarioService service)
+        public PropietariosController(IPropietarioService service)
         {
             _service = service;
         }
 
-        // LISTAR TODOS LOS PROPIETARIOS
         [HttpGet]
         public async Task<IActionResult> ObtenerTodos()
         {
-            try
-            {
-                var propietarios =
-                    await _service.ObtenerTodosAsync();
+            var propietarios = await _service.ObtenerTodosAsync();
 
-                return Ok(propietarios);
-            }
-            catch (Exception)
-            {
-                return StatusCode(
-                    StatusCodes.Status500InternalServerError,
-                    new
-                    {
-                        mensaje = "Error al obtener los propietarios."
-                    });
-            }
+            return Ok(propietarios);
         }
 
-        // OBTENER PROPIETARIO POR ID
         [HttpGet("{id:int}")]
         public async Task<IActionResult> ObtenerPorId(int id)
         {
-            try
-            {
-                var propietario =
-                    await _service.ObtenerPorIdAsync(id);
+            var propietario =
+                await _service.ObtenerPorIdAsync(id);
 
-                if (propietario == null)
-                {
-                    return NotFound(new
-                    {
-                        mensaje = "Propietario no encontrado."
-                    });
-                }
+            if (propietario == null)
+                return NotFound("Propietario no encontrado.");
 
-                return Ok(propietario);
-            }
-            catch (Exception)
-            {
-                return StatusCode(
-                    StatusCodes.Status500InternalServerError,
-                    new
-                    {
-                        mensaje = "Error al obtener el propietario."
-                    });
-            }
+            return Ok(propietario);
         }
 
-        // REGISTRAR PROPIETARIO
         [HttpPost]
         public async Task<IActionResult> Crear(
-            [FromBody] CrearPropietarioDto dto)
+            CrearPropietarioDto dto)
         {
-            try
-            {
-                var propietario =
-                    await _service.CrearAsync(dto);
+            var propietario =
+                await _service.CrearAsync(dto);
 
-                return CreatedAtAction(
-                    nameof(ObtenerPorId),
-                    new { id = propietario.Id },
-                    propietario);
-            }
-            catch (Exception)
-            {
-                return StatusCode(
-                    StatusCodes.Status500InternalServerError,
-                    new
-                    {
-                        mensaje = "Error al registrar el propietario."
-                    });
-            }
+            return CreatedAtAction(
+                nameof(ObtenerPorId),
+                new { id = propietario.Id },
+                propietario);
         }
 
-        // ACTUALIZAR PROPIETARIO
+        //[Authorize(Roles = "Administrador")]
         [HttpPut("{id:int}")]
         public async Task<IActionResult> Actualizar(
             int id,
-            [FromBody] ActualizarPropietarioDto dto)
+            ActualizarPropietarioDto dto)
         {
-            try
-            {
-                var actualizado =
-                    await _service.ActualizarAsync(id, dto);
+            var actualizado =
+                await _service.ActualizarAsync(id, dto);
 
-                if (!actualizado)
-                {
-                    return NotFound(new
-                    {
-                        mensaje = "Propietario no encontrado."
-                    });
-                }
+            if (!actualizado)
+                return NotFound("Propietario no encontrado.");
 
-                return Ok(new
-                {
-                    mensaje = "Propietario actualizado correctamente."
-                });
-            }
-            catch (Exception)
-            {
-                return StatusCode(
-                    StatusCodes.Status500InternalServerError,
-                    new
-                    {
-                        mensaje = "Error al actualizar el propietario."
-                    });
-            }
+            return NoContent();
         }
 
-        // ELIMINAR PROPIETARIO
+
+        //[Authorize(Roles = "Administrador")]
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> Eliminar(int id)
         {
@@ -139,64 +79,24 @@ namespace SanCarlitos.Controllers
                     await _service.EliminarAsync(id);
 
                 if (!eliminado)
-                {
-                    return NotFound(new
-                    {
-                        mensaje = "Propietario no encontrado."
-                    });
-                }
+                    return NotFound("Propietario no encontrado.");
 
-                return Ok(new
-                {
-                    mensaje = "Propietario eliminado correctamente."
-                });
+                return NoContent();
             }
             catch (InvalidOperationException ex)
             {
-                return Conflict(new
-                {
-                    mensaje = ex.Message
-                });
-            }
-            catch (Exception)
-            {
-                return StatusCode(
-                    StatusCodes.Status500InternalServerError,
-                    new
-                    {
-                        mensaje = "Error al eliminar el propietario."
-                    });
+                return Conflict(ex.Message);
             }
         }
-
-        // LISTAR PROPIETARIOS CON PAGINACIÓN Y BÚSQUEDA
         [HttpGet("paginado")]
         public async Task<IActionResult> ObtenerPaginado(
-            [FromQuery] PropietarioQueryDto query)
+    [FromQuery] PropietarioQueryDto query)
         {
-            try
-            {
-                var resultado =
-                    await _service.ObtenerPaginadoAsync(query);
+            var resultado =
+                await _service.ObtenerPaginadoAsync(query);
 
-                return Ok(resultado);
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest(new
-                {
-                    mensaje = ex.Message
-                });
-            }
-            catch (Exception)
-            {
-                return StatusCode(
-                    StatusCodes.Status500InternalServerError,
-                    new
-                    {
-                        mensaje = "Error al obtener los propietarios paginados."
-                    });
-            }
+            return Ok(resultado);
         }
+
     }
 }

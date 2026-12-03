@@ -1,5 +1,4 @@
 ﻿
-
 using AutoMapper;
 using SanCarlitos.Dtos;
 using SanCarlitos.Dtos.Mascota;
@@ -76,6 +75,11 @@ namespace SanCarlitos.Mappings
 
             CreateMap<CrearTratamientoDto, Tratamiento>();
             CreateMap<ActualizarTratamientoDto, Tratamiento>();
+
+            // ==================================
+            // USUARIO
+            // ==================================
+
             CreateMap<Usuario, UsuarioDto>();
 
             CreateMap<CrearUsuarioDto, Usuario>()
@@ -84,7 +88,8 @@ namespace SanCarlitos.Mappings
                     opciones => opciones.Ignore())
                 .ForMember(
                     destino => destino.Rol,
-                    opciones => opciones.Ignore());
+                    opciones => opciones.MapFrom(
+                        origen => origen.Rol.Trim()));
 
             CreateMap<ActualizarUsuarioDto, Usuario>()
                 .ForMember(
@@ -92,6 +97,10 @@ namespace SanCarlitos.Mappings
                     opciones => opciones.Ignore())
                 .ForMember(
                     destino => destino.Rol,
+                    opciones => opciones.MapFrom(
+                        origen => origen.Rol.Trim()))
+                .ForMember(
+                    destino => destino.Activo,
                     opciones => opciones.Ignore())
                 .ForMember(
                     destino => destino.Eliminado,
@@ -101,7 +110,4 @@ namespace SanCarlitos.Mappings
                     opciones => opciones.Ignore());
         }
     }
-
 }
-    
-

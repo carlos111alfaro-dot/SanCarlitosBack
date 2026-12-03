@@ -1,5 +1,6 @@
-﻿
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SanCarlitos.Dtos.Paginacion;
 using SanCarlitos.Dtos.Veterinario;
 using SanCarlitos.Services.Interfaces;
 
@@ -7,6 +8,8 @@ namespace SanCarlitos.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+
+    //[Authorize]
     public class VeterinariosController : ControllerBase
     {
         private readonly IVeterinarioService _service;
@@ -21,7 +24,6 @@ namespace SanCarlitos.Controllers
         public async Task<ActionResult<List<VeterinarioDto>>> ObtenerTodos()
         {
             var veterinarios = await _service.ObtenerTodosAsync();
-
             return Ok(veterinarios);
         }
 
@@ -36,6 +38,8 @@ namespace SanCarlitos.Controllers
             return Ok(veterinario);
         }
 
+
+        //[Authorize(Roles = "Administrador")]
         [HttpPost]
         public async Task<ActionResult<VeterinarioDto>> Crear(
             [FromBody] CrearVeterinarioDto dto)
@@ -48,6 +52,7 @@ namespace SanCarlitos.Controllers
                 veterinario);
         }
 
+        //[Authorize(Roles = "Administrador")]
         [HttpPut("{id:int}")]
         public async Task<IActionResult> Actualizar(
             int id,
@@ -61,6 +66,7 @@ namespace SanCarlitos.Controllers
             return NoContent();
         }
 
+        //[Authorize(Roles = "Administrador")]
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> Eliminar(int id)
         {
@@ -78,20 +84,17 @@ namespace SanCarlitos.Controllers
                 return Conflict(new { mensaje = ex.Message });
             }
         }
-
-        // PAGINACION Y FILTROS
         [HttpGet("paginado")]
         public async Task<IActionResult> ObtenerPaginado(
-            [FromQuery] VeterinarioQueryDto query)
+    [FromQuery] VeterinarioQueryDto query)
         {
             try
             {
-                var resultado =
-                    await _service.ObtenerPaginadoAsync(query);
+                var resultado = await _service.ObtenerPaginadoAsync(query);
 
                 return Ok(resultado);
             }
-            catch (ArgumentException ex)
+            catch (ArgumentOutOfRangeException ex)
             {
                 return BadRequest(new { mensaje = ex.Message });
             }

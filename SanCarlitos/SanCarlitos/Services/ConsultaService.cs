@@ -1,5 +1,4 @@
-﻿
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using SanCarlitos.Data;
 using SanCarlitos.Dtos;
 using SanCarlitos.Dtos.Consulta;
@@ -8,7 +7,6 @@ using SanCarlitos.Models;
 using SanCarlitos.Repositories.Interfaces;
 using SanCarlitos.Services.Interfaces;
 using System.Data;
-using System.Linq.Expressions;
 
 namespace SanCarlitos.Services
 {
@@ -25,7 +23,6 @@ namespace SanCarlitos.Services
             _context = context;
         }
 
-        // CONVERTIR CONSULTA A DTO
         private static ConsultaDto ConvertirDto(Consulta c)
         {
             return new ConsultaDto
@@ -44,7 +41,7 @@ namespace SanCarlitos.Services
             };
         }
 
-        // OBTENER TODAS LAS CONSULTAS
+        // Obtener todas las consultas.
         public async Task<List<ConsultaDto>> ObtenerTodasAsync()
         {
             var consultas =
@@ -53,18 +50,16 @@ namespace SanCarlitos.Services
             return consultas.Select(ConvertirDto).ToList();
         }
 
-        // OBTENER CONSULTA POR ID
+        // Obtener una consulta por su ID.
         public async Task<ConsultaDto?> ObtenerPorIdAsync(int id)
         {
             var consulta =
                 await _repository.ObtenerConRelacionesPorIdAsync(id);
 
-            return consulta == null
-                ? null
-                : ConvertirDto(consulta);
+            return consulta == null ? null : ConvertirDto(consulta);
         }
 
-        // OBTENER CONSULTAS POR MASCOTA
+        // Obtener consultas por mascota.
         public async Task<List<ConsultaDto>> ObtenerPorMascotaAsync(
             int mascotaId)
         {
@@ -74,7 +69,7 @@ namespace SanCarlitos.Services
             return consultas.Select(ConvertirDto).ToList();
         }
 
-        // OBTENER CONSULTAS POR VETERINARIO
+        // Obtener consultas por veterinario.
         public async Task<List<ConsultaDto>> ObtenerPorVeterinarioAsync(
             int veterinarioId)
         {
@@ -84,7 +79,7 @@ namespace SanCarlitos.Services
             return consultas.Select(ConvertirDto).ToList();
         }
 
-        // CREAR CONSULTA
+        // Crear consulta.
         // Reutiliza ProgramarAsync para validar disponibilidad.
         public async Task<(bool Exito, string Mensaje)> CrearAsync(
             CrearConsultaDto dto)
@@ -92,7 +87,7 @@ namespace SanCarlitos.Services
             return await ProgramarAsync(dto);
         }
 
-        // RF-02: PROGRAMAR CONSULTA VALIDANDO DISPONIBILIDAD
+        // RF-02: programar consulta validando disponibilidad del veterinario.
         public async Task<(bool Exito, string Mensaje)> ProgramarAsync(
             CrearConsultaDto dto)
         {
@@ -186,7 +181,7 @@ namespace SanCarlitos.Services
             }
         }
 
-        // ACTUALIZAR CONSULTA
+        // Actualizar una consulta.
         public async Task<(bool Exito, string Mensaje)> ActualizarAsync(
             int id,
             ActualizarConsultaDto dto)
@@ -247,7 +242,7 @@ namespace SanCarlitos.Services
                 : (false, "No se pudo actualizar la consulta.");
         }
 
-        // ELIMINACIÓN LÓGICA
+        // Eliminación lógica de una consulta.
         public async Task<(bool Exito, string Mensaje)> EliminarAsync(
             int id)
         {
@@ -269,8 +264,8 @@ namespace SanCarlitos.Services
                 : (false, "No se pudo eliminar la consulta.");
         }
 
-        // RF-03: CREAR CONSULTA CON VARIOS TRATAMIENTOS
-        // UTILIZANDO UNA SOLA TRANSACCIÓN
+        // RF-03: registrar consulta y varios tratamientos
+        // en una sola transacción.
         public async Task<(
             bool Exito,
             string Mensaje,
@@ -303,17 +298,6 @@ namespace SanCarlitos.Services
                 return (
                     false,
                     "El costo de la consulta no es válido.",
-                    null,
-                    null);
-            }
-
-            // Validar el diagnóstico cuando se proporciona.
-            if (dto.Diagnostico != null &&
-                dto.Diagnostico.Trim().Length > 1000)
-            {
-                return (
-                    false,
-                    "El diagnóstico no puede superar los 1000 caracteres.",
                     null,
                     null);
             }
@@ -384,12 +368,7 @@ namespace SanCarlitos.Services
                     VeterinarioId = dto.VeterinarioId,
                     FechaConsulta = dto.FechaConsulta,
                     Motivo = dto.Motivo.Trim(),
-
-                    // NUEVO: guardar el diagnóstico.
-                    Diagnostico = string.IsNullOrWhiteSpace(dto.Diagnostico)
-                        ? null
-                        : dto.Diagnostico.Trim(),
-
+                    Diagnostico = dto.Diagnostico.Trim(),
                     Costo = dto.Costo,
                     Eliminado = false
                 };
@@ -412,7 +391,7 @@ namespace SanCarlitos.Services
 
                 await _repository.AgregarAsync(consulta);
 
-                // Guardar consulta para obtener su ID.
+                // Guardar la consulta para obtener su ID.
                 await _context.SaveChangesAsync();
 
                 var tratamientos = dto.Tratamientos.Select(t =>
@@ -429,7 +408,7 @@ namespace SanCarlitos.Services
 
                 await _context.Tratamientos.AddRangeAsync(tratamientos);
 
-                // Guardar tratamientos dentro de la misma transacción.
+                // Guardar los tratamientos en la misma transacción.
                 await _context.SaveChangesAsync();
 
                 decimal costoTotal =
@@ -450,105 +429,38 @@ namespace SanCarlitos.Services
             }
         }
 
-        // ==========================================
-        // FILTROS DE BÚSQUEDA
-        // ==========================================
-        private static Expression<Func<Consulta, bool>>
-            CrearFiltro(ConsultaQueryDto query)
+
+        public async Task<PagedResultDto<ConsultaDto>> ObtenerPaginadoAsync(
+            ConsultaQueryDto query)
         {
-            string? motivo =
-                string.IsNullOrWhiteSpace(query.Motivo)
+            string? mascotaNombre = string.IsNullOrWhiteSpace(query.MascotaNombre)
                 ? null
-                : query.Motivo.Trim();
+                : query.MascotaNombre.Trim();
 
-            string? diagnostico =
-                string.IsNullOrWhiteSpace(query.Diagnostico)
+            string? veterinarioNombre = string.IsNullOrWhiteSpace(query.VeterinarioNombre)
                 ? null
-                : query.Diagnostico.Trim();
+                : query.VeterinarioNombre.Trim();
 
-            int? mascotaId = query.MascotaId;
-            int? veterinarioId = query.VeterinarioId;
-
-            DateTime? fechaDesde = query.FechaDesde;
-            DateTime? fechaHasta = query.FechaHasta;
-
-            return c =>
-                (!mascotaId.HasValue ||
-                    c.MascotaId == mascotaId.Value) &&
-
-                (!veterinarioId.HasValue ||
-                    c.VeterinarioId == veterinarioId.Value) &&
-
-                (!fechaDesde.HasValue ||
-                    c.FechaConsulta >= fechaDesde.Value) &&
-
-                (!fechaHasta.HasValue ||
-                    c.FechaConsulta <= fechaHasta.Value) &&
-
-                (motivo == null ||
-                    c.Motivo.Contains(motivo)) &&
-
-                (diagnostico == null ||
-                    (c.Diagnostico != null &&
-                     c.Diagnostico.Contains(diagnostico)));
-        }
-
-        // ==========================================
-        // ORDENAMIENTO
-        // ==========================================
-        private static Func<IQueryable<Consulta>,
-            IOrderedQueryable<Consulta>>
-            CrearOrdenamiento(ConsultaQueryDto query)
-        {
-            return query.OrdenarPor.ToLowerInvariant() switch
-            {
-                "fechaconsulta" => query.Descendente
-                    ? q => q.OrderByDescending(c => c.FechaConsulta)
-                            .ThenBy(c => c.Id)
-                    : q => q.OrderBy(c => c.FechaConsulta)
-                            .ThenBy(c => c.Id),
-
-                "costo" => query.Descendente
-                    ? q => q.OrderByDescending(c => c.Costo)
-                            .ThenBy(c => c.Id)
-                    : q => q.OrderBy(c => c.Costo)
-                            .ThenBy(c => c.Id),
-
-                "motivo" => query.Descendente
-                    ? q => q.OrderByDescending(c => c.Motivo)
-                            .ThenBy(c => c.Id)
-                    : q => q.OrderBy(c => c.Motivo)
-                            .ThenBy(c => c.Id),
-
-                "id" => query.Descendente
-                    ? q => q.OrderByDescending(c => c.Id)
-                    : q => q.OrderBy(c => c.Id),
-
-                _ => throw new ArgumentException(
-                    "OrdenarPor solo admite Id, FechaConsulta, Costo o Motivo.")
-            };
-        }
-
-        // ==========================================
-        // PAGINACIÓN Y FILTROS
-        // ==========================================
-        public async Task<PagedResultDto<ConsultaDto>>
-            ObtenerPaginadoAsync(ConsultaQueryDto query)
-        {
             var (items, totalCount) =
                 await _repository.ObtenerPaginadoAsync(
                     query.PageNumber,
                     query.PageSize,
-                    filtro: CrearFiltro(query),
-                    ordenar: CrearOrdenamiento(query),
+                    filtro: c =>
+                        (mascotaNombre == null && veterinarioNombre == null)
+                        ||
+                        (mascotaNombre != null &&
+                         c.Mascota.Nombre.Contains(mascotaNombre))
+                        ||
+                        (veterinarioNombre != null &&
+                         (c.Veterinario.Nombre + " " +
+                          c.Veterinario.Apellido).Contains(veterinarioNombre)),
+                    ordenar: q => q.OrderBy(c => c.Id),
                     incluir: q => q
                         .Include(c => c.Mascota)
                         .Include(c => c.Veterinario)
                 );
 
-            var itemsDto = items
-                .Select(ConvertirDto)
-                .ToList();
+            var itemsDto = items.Select(ConvertirDto).ToList();
 
             return new PagedResultDto<ConsultaDto>
             {
@@ -560,5 +472,7 @@ namespace SanCarlitos.Services
                     totalCount / (double)query.PageSize)
             };
         }
+
+
     }
 }

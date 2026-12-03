@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SanCarlitos.Dtos.Usuario;
+using SanCarlitos.Dtos.Paginacion;
 using SanCarlitos.Services.Interfaces;
 
 namespace SanCarlitos.Controllers
@@ -21,21 +22,12 @@ namespace SanCarlitos.Controllers
         [HttpGet]
         public async Task<ActionResult<IEnumerable<UsuarioDto>>> ObtenerTodos()
         {
-            try
-            {
-                var usuarios = await _usuarioService.ObtenerTodosAsync();
-                return Ok(usuarios);
-            }
-            catch (Exception)
-            {
-                return StatusCode(500, new
-                {
-                    mensaje = "Error al obtener los usuarios."
-                });
-            }
+            var usuarios = await _usuarioService.ObtenerTodosAsync();
+
+            return Ok(usuarios);
         }
 
-        // GET: api/usuarios/paginado?Busqueda=juan&PageNumber=1&PageSize=10
+        // GET: api/usuarios/paginado
         [HttpGet("paginado")]
         public async Task<IActionResult> ObtenerPaginado(
             [FromQuery] UsuarioQueryDto query)
@@ -47,12 +39,9 @@ namespace SanCarlitos.Controllers
 
                 return Ok(resultado);
             }
-            catch (ArgumentException ex)
+            catch (ArgumentOutOfRangeException ex)
             {
-                return BadRequest(new
-                {
-                    mensaje = ex.Message
-                });
+                return BadRequest(new { mensaje = ex.Message });
             }
             catch (Exception)
             {
@@ -83,17 +72,7 @@ namespace SanCarlitos.Controllers
             }
             catch (ArgumentException ex)
             {
-                return BadRequest(new
-                {
-                    mensaje = ex.Message
-                });
-            }
-            catch (Exception)
-            {
-                return StatusCode(500, new
-                {
-                    mensaje = "Error al obtener el usuario."
-                });
+                return BadRequest(new { mensaje = ex.Message });
             }
         }
 
@@ -113,24 +92,17 @@ namespace SanCarlitos.Controllers
             }
             catch (InvalidOperationException ex)
             {
-                return Conflict(new
-                {
-                    mensaje = ex.Message
-                });
+                return Conflict(new { mensaje = ex.Message });
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { mensaje = ex.Message });
             }
             catch (DbUpdateException)
             {
                 return Conflict(new
                 {
-                    mensaje = "No se pudo registrar el usuario. " +
-                              "Verifica que el nombre de usuario y el correo no estén duplicados."
-                });
-            }
-            catch (Exception)
-            {
-                return StatusCode(500, new
-                {
-                    mensaje = "Error interno al registrar el usuario."
+                    mensaje = "No se pudo registrar el usuario. Verifica que el nombre de usuario y el correo no estén duplicados."
                 });
             }
         }
@@ -157,31 +129,65 @@ namespace SanCarlitos.Controllers
             }
             catch (ArgumentException ex)
             {
-                return BadRequest(new
-                {
-                    mensaje = ex.Message
-                });
+                return BadRequest(new { mensaje = ex.Message });
             }
             catch (InvalidOperationException ex)
             {
-                return Conflict(new
-                {
-                    mensaje = ex.Message
-                });
+                return Conflict(new { mensaje = ex.Message });
             }
             catch (DbUpdateException)
             {
                 return Conflict(new
                 {
-                    mensaje = "No se pudo actualizar el usuario. " +
-                              "Verifica que el nombre de usuario y el correo no estén duplicados."
+                    mensaje = "No se pudo actualizar el usuario. Verifica que el nombre de usuario y el correo no estén duplicados."
+                });
+            }
+        }
+
+        // PUT: api/usuarios/5/estado
+        [HttpPut("{id:int}/estado")]
+        public async Task<IActionResult> CambiarEstado(
+            int id,
+            [FromBody] CambiarEstadoUsuarioDto dto)
+        {
+            try
+            {
+                bool actualizado = await _usuarioService.CambiarEstadoAsync(
+                    id,
+                    dto.Activo);
+
+                if (!actualizado)
+                {
+                    return NotFound(new
+                    {
+                        mensaje = "Usuario no encontrado."
+                    });
+                }
+
+                return Ok(new
+                {
+                    mensaje = dto.Activo
+                        ? "Usuario activado correctamente."
+                        : "Usuario desactivado correctamente.",
+                    activo = dto.Activo
+                });
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { mensaje = ex.Message });
+            }
+            catch (DbUpdateException)
+            {
+                return StatusCode(500, new
+                {
+                    mensaje = "No se pudo cambiar el estado del usuario."
                 });
             }
             catch (Exception)
             {
                 return StatusCode(500, new
                 {
-                    mensaje = "Error interno al actualizar el usuario."
+                    mensaje = "Ocurrió un error al cambiar el estado del usuario."
                 });
             }
         }
@@ -202,23 +208,17 @@ namespace SanCarlitos.Controllers
                     });
                 }
 
-                return Ok(new
-                {
-                    mensaje = "Usuario eliminado correctamente."
-                });
+                return NoContent();
             }
             catch (ArgumentException ex)
             {
-                return BadRequest(new
-                {
-                    mensaje = ex.Message
-                });
+                return BadRequest(new { mensaje = ex.Message });
             }
-            catch (Exception)
+            catch (DbUpdateException)
             {
                 return StatusCode(500, new
                 {
-                    mensaje = "Error interno al eliminar el usuario."
+                    mensaje = "No se pudo eliminar el usuario."
                 });
             }
         }
@@ -243,37 +243,21 @@ namespace SanCarlitos.Controllers
                     });
                 }
 
-                return Ok(new
-                {
-                    mensaje = "Contraseña actualizada correctamente."
-                });
+                return NoContent();
             }
             catch (ArgumentException ex)
             {
-                return BadRequest(new
-                {
-                    mensaje = ex.Message
-                });
+                return BadRequest(new { mensaje = ex.Message });
             }
             catch (InvalidOperationException ex)
             {
-                return BadRequest(new
-                {
-                    mensaje = ex.Message
-                });
+                return BadRequest(new { mensaje = ex.Message });
             }
             catch (DbUpdateException)
             {
                 return StatusCode(500, new
                 {
                     mensaje = "No se pudo guardar el cambio de contraseña."
-                });
-            }
-            catch (Exception)
-            {
-                return StatusCode(500, new
-                {
-                    mensaje = "Error interno al cambiar la contraseña."
                 });
             }
         }

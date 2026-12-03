@@ -11,7 +11,8 @@ namespace SanCarlitos.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize]
+
+    //[Authorize]
     public class MascotasController : ControllerBase
     {
         private readonly IMascotaService _service;
@@ -34,8 +35,10 @@ namespace SanCarlitos.Controllers
                 var mascotas = await _service.ObtenerTodosAsync();
                 return Ok(mascotas);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                Console.WriteLine(ex.ToString());
+
                 return StatusCode(500, new
                 {
                     mensaje = "Error al obtener las mascotas."
@@ -125,6 +128,7 @@ namespace SanCarlitos.Controllers
             }
         }
 
+        //[Authorize(Roles = "Administrador")]
         // PUT: api/mascotas/5
         [HttpPut("{id:int}")]
         public async Task<IActionResult> Actualizar(
@@ -166,6 +170,7 @@ namespace SanCarlitos.Controllers
             }
         }
 
+        //[Authorize(Roles = "Administrador")]
         // DELETE: api/mascotas/5
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> Eliminar(int id)

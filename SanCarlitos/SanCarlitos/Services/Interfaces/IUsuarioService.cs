@@ -22,7 +22,8 @@ namespace SanCarlitos.Services.Interfaces
             int id,
             CambiarPasswordDto dto);
 
-        // Obtener usuarios con filtros y paginación
+        Task<bool> CambiarEstadoAsync(int id, bool activo);
+
         Task<PagedResultDto<UsuarioDto>> ObtenerPaginadoAsync(
             UsuarioQueryDto query);
     }

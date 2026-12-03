@@ -6,7 +6,6 @@ using SanCarlitos.Dtos.Usuario;
 using SanCarlitos.Models;
 using SanCarlitos.Services.Interfaces;
 using SanCarlitos.UnitOfWork.Interfaces;
-using System.Linq.Expressions;
 
 namespace SanCarlitos.Services
 {
@@ -26,7 +25,6 @@ namespace SanCarlitos.Services
             _passwordHasher = passwordHasher;
         }
 
-        // OBTENER TODOS
         public async Task<IEnumerable<UsuarioDto>> ObtenerTodosAsync()
         {
             var usuarios = await _unitOfWork.Usuarios.ObtenerTodosAsync();
@@ -34,14 +32,14 @@ namespace SanCarlitos.Services
             return _mapper.Map<IEnumerable<UsuarioDto>>(usuarios);
         }
 
-        // OBTENER POR ID
         public async Task<UsuarioDto?> ObtenerPorIdAsync(int id)
         {
             if (id <= 0)
                 throw new ArgumentException(
                     "El ID del usuario no es válido.");
 
-            var usuario = await _unitOfWork.Usuarios.ObtenerPorIdAsync(id);
+            var usuario =
+                await _unitOfWork.Usuarios.ObtenerPorIdAsync(id);
 
             if (usuario == null || usuario.Eliminado)
                 return null;
@@ -49,11 +47,14 @@ namespace SanCarlitos.Services
             return _mapper.Map<UsuarioDto>(usuario);
         }
 
-        // CREAR
         public async Task<UsuarioDto> CrearAsync(CrearUsuarioDto dto)
         {
             string nombreUsuario = dto.NombreUsuario.Trim();
             string correo = dto.Correo.Trim();
+            string rol = dto.Rol.Trim();
+
+            if (string.IsNullOrWhiteSpace(rol))
+                throw new ArgumentException("Debe seleccionar un rol.");
 
             if (await _unitOfWork.Usuarios
                 .ExisteNombreUsuarioAsync(nombreUsuario))
@@ -72,7 +73,7 @@ namespace SanCarlitos.Services
 
             usuario.NombreUsuario = nombreUsuario;
             usuario.Correo = correo;
-            usuario.Rol = "Usuario, Administrador";
+            usuario.Rol = rol;
             usuario.Activo = true;
             usuario.Eliminado = false;
             usuario.FechaRegistro = DateTime.UtcNow;
@@ -87,27 +88,26 @@ namespace SanCarlitos.Services
             return _mapper.Map<UsuarioDto>(usuario);
         }
 
-        // ACTUALIZAR
-
         public async Task<UsuarioDto?> ActualizarAsync(
             int id,
             ActualizarUsuarioDto dto)
         {
             if (id <= 0)
-            {
                 throw new ArgumentException(
                     "El ID del usuario no es válido.");
-            }
 
-            var usuario = await _unitOfWork.Usuarios.ObtenerPorIdAsync(id);
+            var usuario =
+                await _unitOfWork.Usuarios.ObtenerPorIdAsync(id);
 
             if (usuario == null || usuario.Eliminado)
-            {
                 return null;
-            }
 
             string nombreUsuario = dto.NombreUsuario.Trim();
             string correo = dto.Correo.Trim();
+            string rol = dto.Rol.Trim();
+
+            if (string.IsNullOrWhiteSpace(rol))
+                throw new ArgumentException("Debe seleccionar un rol.");
 
             if (await _unitOfWork.Usuarios
                 .ExisteNombreUsuarioAsync(nombreUsuario, id))
@@ -116,60 +116,74 @@ namespace SanCarlitos.Services
                     "El nombre de usuario ya está registrado.");
             }
 
-            if (await _unitOfWork.Usuarios.ExisteCorreoAsync(correo, id))
+            if (await _unitOfWork.Usuarios
+                .ExisteCorreoAsync(correo, id))
             {
                 throw new InvalidOperationException(
                     "El correo electrónico ya está registrado.");
             }
 
-            // Guardar el estado actual antes del mapeo.
-            bool estadoActual = usuario.Activo;
+            // Conservar el estado y los datos protegidos.
+            bool estadoOriginal = usuario.Activo;
+            bool eliminadoOriginal = usuario.Eliminado;
+            DateTime fechaRegistroOriginal = usuario.FechaRegistro;
 
-            // Mapear los datos del DTO.
             _mapper.Map(dto, usuario);
 
-            // Restaurar el estado para evitar cambios accidentales.
-            usuario.Activo = estadoActual;
-
-            // Asegurar los valores normalizados.
             usuario.NombreUsuario = nombreUsuario;
             usuario.Correo = correo;
+            usuario.Rol = rol;
+
+            usuario.Activo = estadoOriginal;
+            usuario.Eliminado = eliminadoOriginal;
+            usuario.FechaRegistro = fechaRegistroOriginal;
 
             _unitOfWork.Usuarios.Actualizar(usuario);
-
             await _unitOfWork.GuardarCambiosAsync();
 
             return _mapper.Map<UsuarioDto>(usuario);
         }
 
+        public async Task<bool> CambiarEstadoAsync(
+            int id,
+            bool activo)
+        {
+            if (id <= 0)
+                throw new ArgumentException(
+                    "El ID del usuario no es válido.");
 
-        // ELIMINAR LÓGICAMENTE
+            var usuario =
+                await _unitOfWork.Usuarios.ObtenerPorIdAsync(id);
 
-        // ELIMINAR LÓGICAMENTE
+            if (usuario == null || usuario.Eliminado)
+                return false;
+
+            usuario.Activo = activo;
+
+            _unitOfWork.Usuarios.Actualizar(usuario);
+            await _unitOfWork.GuardarCambiosAsync();
+
+            return true;
+        }
+
         public async Task<bool> EliminarAsync(int id)
         {
             if (id <= 0)
                 throw new ArgumentException(
                     "El ID del usuario no es válido.");
 
-            var usuario = await _unitOfWork.Usuarios
-                .ObtenerPorIdAsync(id);
+            var usuario =
+                await _unitOfWork.Usuarios.ObtenerPorIdAsync(id);
 
             if (usuario == null || usuario.Eliminado)
                 return false;
 
-            // Marcar como eliminado sin borrar físicamente el registro.
-            usuario.Eliminado = true;
-
-            _unitOfWork.Usuarios.Actualizar(usuario);
-
+            _unitOfWork.Usuarios.Eliminar(usuario);
             await _unitOfWork.GuardarCambiosAsync();
 
             return true;
         }
 
-
-        // CAMBIAR CONTRASEÑA
         public async Task<bool> CambiarPasswordAsync(
             int id,
             CambiarPasswordDto dto)
@@ -178,15 +192,17 @@ namespace SanCarlitos.Services
                 throw new ArgumentException(
                     "El ID del usuario no es válido.");
 
-            var usuario = await _unitOfWork.Usuarios.ObtenerPorIdAsync(id);
+            var usuario =
+                await _unitOfWork.Usuarios.ObtenerPorIdAsync(id);
 
             if (usuario == null || usuario.Eliminado)
                 return false;
 
-            var resultado = _passwordHasher.VerifyHashedPassword(
-                usuario,
-                usuario.PasswordHash,
-                dto.PasswordActual);
+            var resultado =
+                _passwordHasher.VerifyHashedPassword(
+                    usuario,
+                    usuario.PasswordHash,
+                    dto.PasswordActual);
 
             if (resultado == PasswordVerificationResult.Failed)
             {
@@ -210,119 +226,73 @@ namespace SanCarlitos.Services
             return true;
         }
 
-        // PAGINACIÓN, BÚSQUEDA, FILTROS Y ORDENAMIENTO
         public async Task<PagedResultDto<UsuarioDto>> ObtenerPaginadoAsync(
             UsuarioQueryDto query)
         {
-            if (query == null)
-                throw new ArgumentNullException(nameof(query));
+            // Normalizar los textos recibidos.
+            string? busqueda = Normalizar(query.Busqueda);
+            string? nombreUsuario = Normalizar(query.NombreUsuario);
+            string? correo = Normalizar(query.Correo);
+            string? rol = Normalizar(query.Rol);
 
-            if (query.PageNumber < 1 ||
-                query.PageSize < 1 ||
-                query.PageSize > 100)
-            {
-                throw new ArgumentException(
-                    "El número de página debe ser mayor que cero " +
-                    "y el tamaño debe estar entre 1 y 100.");
-            }
-
-            // LIMPIAR LOS FILTROS
-            string? busqueda = string.IsNullOrWhiteSpace(query.Busqueda)
-                ? null
-                : query.Busqueda.Trim();
-
-            string? nombreUsuario =
-                string.IsNullOrWhiteSpace(query.NombreUsuario)
-                ? null
-                : query.NombreUsuario.Trim();
-
-            string? correo = string.IsNullOrWhiteSpace(query.Correo)
-                ? null
-                : query.Correo.Trim();
-
-            string? rol = string.IsNullOrWhiteSpace(query.Rol)
-                ? null
-                : query.Rol.Trim();
-
-            // FILTRO GENERAL Y FILTROS ESPECÍFICOS
-            Expression<Func<Usuario, bool>> filtro = u =>
-                !u.Eliminado &&
-
-                (
-                    busqueda == null ||
-                    u.NombreUsuario.Contains(busqueda) ||
-                    u.Correo.Contains(busqueda)
-                ) &&
-
-                (
-                    nombreUsuario == null ||
-                    u.NombreUsuario.Contains(nombreUsuario)
-                ) &&
-
-                (
-                    correo == null ||
-                    u.Correo.Contains(correo)
-                ) &&
-
-                (
-                    rol == null ||
-                    u.Rol == rol
-                ) &&
-
-                (
-                    !query.Activo.HasValue ||
-                    u.Activo == query.Activo.Value
-                );
-
-            // ORDENAMIENTO
-            string ordenarPor =
-                query.OrdenarPor?.Trim().ToLowerInvariant() ?? "id";
-
+            // Aplicar la búsqueda general y los filtros específicos.
             var (usuarios, totalCount) =
                 await _unitOfWork.Usuarios.ObtenerPaginadoAsync(
                     query.PageNumber,
                     query.PageSize,
-                    filtro: filtro,
-                    ordenar: q => ordenarPor switch
-                    {
-                        "nombreusuario" => query.Descendente
-                            ? q.OrderByDescending(u => u.NombreUsuario)
-                                .ThenBy(u => u.Id)
-                            : q.OrderBy(u => u.NombreUsuario)
-                                .ThenBy(u => u.Id),
+                    u =>
+                        !u.Eliminado
+                        &&
+                        (
+                            busqueda == null
+                            ||
+                            (
+                                u.NombreUsuario != null
+                                && u.NombreUsuario.Contains(busqueda)
+                            )
+                            ||
+                            (
+                                u.Correo != null
+                                && u.Correo.Contains(busqueda)
+                            )
+                            ||
+                            (
+                                u.Rol != null
+                                && u.Rol.Contains(busqueda)
+                            )
+                        )
+                        &&
+                        (
+                            nombreUsuario == null
+                            ||
+                            (
+                                u.NombreUsuario != null
+                                && u.NombreUsuario.Contains(nombreUsuario)
+                            )
+                        )
+                        &&
+                        (
+                            correo == null
+                            ||
+                            (
+                                u.Correo != null
+                                && u.Correo.Contains(correo)
+                            )
+                        )
+                        &&
+                        (
+                            rol == null
+                            ||
+                            (
+                                u.Rol != null
+                                && u.Rol.Contains(rol)
+                            )
+                        ),
+                    ordenar: CrearOrdenamiento(query));
 
-                        "correo" => query.Descendente
-                            ? q.OrderByDescending(u => u.Correo)
-                                .ThenBy(u => u.Id)
-                            : q.OrderBy(u => u.Correo)
-                                .ThenBy(u => u.Id),
-
-                        "rol" => query.Descendente
-                            ? q.OrderByDescending(u => u.Rol)
-                                .ThenBy(u => u.Id)
-                            : q.OrderBy(u => u.Rol)
-                                .ThenBy(u => u.Id),
-
-                        "activo" => query.Descendente
-                            ? q.OrderByDescending(u => u.Activo)
-                                .ThenBy(u => u.Id)
-                            : q.OrderBy(u => u.Activo)
-                                .ThenBy(u => u.Id),
-
-                        "id" => query.Descendente
-                            ? q.OrderByDescending(u => u.Id)
-                            : q.OrderBy(u => u.Id),
-
-                        _ => throw new ArgumentException(
-                            "OrdenarPor solo admite Id, NombreUsuario, " +
-                            "Correo, Rol o Activo.")
-                    });
-
-            // MAPEAR LOS RESULTADOS
             var usuariosDto =
                 _mapper.Map<List<UsuarioDto>>(usuarios);
 
-            // DEVOLVER RESULTADO PAGINADO
             return new PagedResultDto<UsuarioDto>
             {
                 Items = usuariosDto,
@@ -331,6 +301,47 @@ namespace SanCarlitos.Services
                 TotalCount = totalCount,
                 TotalPages = (int)Math.Ceiling(
                     totalCount / (double)query.PageSize)
+            };
+        }
+
+        private static string? Normalizar(string? valor)
+        {
+            return string.IsNullOrWhiteSpace(valor)
+                ? null
+                : valor.Trim();
+        }
+
+        private Func<IQueryable<Usuario>, IOrderedQueryable<Usuario>>
+            CrearOrdenamiento(UsuarioQueryDto query)
+        {
+            string ordenarPor =
+                string.IsNullOrWhiteSpace(query.OrdenarPor)
+                    ? "Id"
+                    : query.OrdenarPor.Trim().ToLowerInvariant();
+
+            return ordenarPor switch
+            {
+                "nombreusuario" => query.Descendente
+                    ? q => q.OrderByDescending(u => u.NombreUsuario)
+                        .ThenBy(u => u.Id)
+                    : q => q.OrderBy(u => u.NombreUsuario)
+                        .ThenBy(u => u.Id),
+
+                "correo" => query.Descendente
+                    ? q => q.OrderByDescending(u => u.Correo)
+                        .ThenBy(u => u.Id)
+                    : q => q.OrderBy(u => u.Correo)
+                        .ThenBy(u => u.Id),
+
+                "rol" => query.Descendente
+                    ? q => q.OrderByDescending(u => u.Rol)
+                        .ThenBy(u => u.Id)
+                    : q => q.OrderBy(u => u.Rol)
+                        .ThenBy(u => u.Id),
+
+                _ => query.Descendente
+                    ? q => q.OrderByDescending(u => u.Id)
+                    : q => q.OrderBy(u => u.Id)
             };
         }
     }

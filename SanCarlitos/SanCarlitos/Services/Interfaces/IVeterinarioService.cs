@@ -1,5 +1,6 @@
-﻿
+﻿using SanCarlitos.Dtos.Mascota;
 using SanCarlitos.Dtos.Paginacion;
+using SanCarlitos.Dtos.Propietario;
 using SanCarlitos.Dtos.Veterinario;
 
 namespace SanCarlitos.Services.Interfaces
@@ -10,16 +11,12 @@ namespace SanCarlitos.Services.Interfaces
 
         Task<VeterinarioDto?> ObtenerPorIdAsync(int id);
 
-        Task<VeterinarioDto> CrearAsync(
-            CrearVeterinarioDto dto);
-
-        Task<bool> ActualizarAsync(
-            int id,
-            ActualizarVeterinarioDto dto);
+        Task<VeterinarioDto> CrearAsync(CrearVeterinarioDto dto);
+        Task<bool> ActualizarAsync(int id, ActualizarVeterinarioDto dto);
 
         Task<bool> EliminarAsync(int id);
 
-        Task<PagedResultDto<VeterinarioDto>>
-            ObtenerPaginadoAsync(VeterinarioQueryDto query);
+        Task<PagedResultDto<VeterinarioDto>> ObtenerPaginadoAsync(VeterinarioQueryDto query);
+
     }
 }
