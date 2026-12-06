@@ -1,3 +1,4 @@
+
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -11,6 +12,7 @@ using SanCarlitos.Repositories.Interfaces;
 using SanCarlitos.Services;
 using SanCarlitos.Services.Autenticacion;
 using SanCarlitos.Services.Interfaces;
+using SanCarlitos.Services.Correo;
 using SanCarlitos.UnitOfWork;
 using SanCarlitos.UnitOfWork.Interfaces;
 using Scalar.AspNetCore;
@@ -51,11 +53,20 @@ if (jwtSettings.ExpirationMinutes <= 0)
 builder.Services.Configure<JwtSettings>(
     builder.Configuration.GetSection(JwtSettings.SectionName));
 
+// CONFIGURACIÓN DEL CORREO ELECTRÓNICO
+
+builder.Services.Configure<EmailSettings>(
+    builder.Configuration.GetSection(
+        EmailSettings.SectionName));
+
+builder.Services.AddScoped<IEmailService, EmailService>();
+
 // CONTROLADORES
 
 builder.Services.AddControllers();
 
 // CONFIGURACIÓN CORS
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AngularPolicy", policy =>
@@ -176,6 +187,7 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 // CORS: DEBE IR ANTES DE AUTENTICACIÓN Y AUTORIZACIÓN
+
 app.UseCors("AngularPolicy");
 
 app.UseAuthentication();

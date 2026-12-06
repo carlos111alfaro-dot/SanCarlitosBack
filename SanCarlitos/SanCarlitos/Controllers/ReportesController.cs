@@ -8,6 +8,7 @@ namespace SanCarlitos.Controllers
 {
     [ApiController]
     [Route("api/reportes")]
+    [Authorize]
     public class ReportesController : ControllerBase
     {
         private readonly IReporteService _service;
@@ -17,7 +18,6 @@ namespace SanCarlitos.Controllers
             _service = service;
         }
 
-        //[Authorize(Roles = "Administrador")]
         [HttpGet("ingresos-veterinarios")]
         public async Task<IActionResult> ObtenerIngresosVeterinarios(
             [FromQuery] DateTime inicio,

@@ -1,14 +1,16 @@
 ﻿
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SanCarlitos.Dtos.Usuario;
 using SanCarlitos.Dtos.Paginacion;
+using SanCarlitos.Dtos.Usuario;
 using SanCarlitos.Services.Interfaces;
 
 namespace SanCarlitos.Controllers
 {
     [ApiController]
     [Route("api/usuarios")]
+    [Authorize]
     public class UsuariosController : ControllerBase
     {
         private readonly IUsuarioService _usuarioService;
